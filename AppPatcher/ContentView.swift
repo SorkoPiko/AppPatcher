@@ -1,5 +1,8 @@
 import SwiftUI
 
+let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "Unknown"
+let buildNumber = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "Unknown"
+
 struct ContentView: View {
     @State private var path: String = ""
     @State private var name: String = ""
@@ -72,6 +75,9 @@ struct ContentView: View {
                         .frame(width: 16, height: 16)
                 )
             }
+
+            Text("Version \(version) (Build \(buildNumber))")
+                .foregroundColor(.secondary)
         }
         .frame(maxWidth: 600)
         .padding()

@@ -265,7 +265,9 @@ func patch(appPath: String, plistName: String?, backup: Bool, zwnj: Bool, electr
     
     log("[INFO] Signing application...")
     
-    let signSuccess = runCodesign(["-f", "-v", "-s", "-", finalPath.path]) && runCodesign(["--force", "--deep", "--sign", "-", finalPath.path])
+    let signSuccess = runCodesign(["-f", "-v", "-s", "-", finalPath.path]) ||
+        runCodesign(["--force", "--deep", "--sign", "-", finalPath.path]) ||
+        runCodesign(["-f", "-s", "-", "--timestamp=none", "--all-architectures", "--deep", finalPath.path])
     
     if !signSuccess {
         log("[WARN] Failed to sign application, clearing signature...")
