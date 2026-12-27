@@ -52,8 +52,8 @@ struct ContentView: View {
                     .font(.headline)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 4) {
-                        ForEach(logs, id: \.self) { log in
-                            Text(log)
+                        ForEach(logs.indices, id: \.self) { index in
+                            Text(logs[index])
                                 .font(.system(.caption, design: .monospaced))
                                 .foregroundColor(.secondary)
                         }
@@ -100,7 +100,7 @@ struct ContentView: View {
                 }
             }
             
-            AppPatcher.patch(
+            let patchedApp = AppPatcher.patch(
                 appPath: path,
                 plistName: name.isEmpty ? nil : name,
                 backup: backup,
@@ -110,6 +110,10 @@ struct ContentView: View {
             )
             
             DispatchQueue.main.async {
+                // ZWNJ renames the app, so the old path would no longer exist
+                if let patchedApp = patchedApp {
+                    path = patchedApp.path
+                }
                 isPatching = false
             }
         }
