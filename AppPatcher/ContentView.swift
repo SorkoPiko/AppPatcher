@@ -40,6 +40,7 @@ struct ContentView: View {
                 }
                 Spacer()
             }
+            .disabled(isPatching)
             
             HStack(spacing: 12) {
                 Button("Patch", action: patch)

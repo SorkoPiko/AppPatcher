@@ -39,12 +39,33 @@ nonisolated func logCodesignOutput(_ output: String, log: (String) -> Void) {
     }
 }
 
+nonisolated func isSameFile(_ first: URL, _ second: URL) -> Bool {
+    let ids = [first, second].map { try? $0.resourceValues(forKeys: [.fileResourceIdentifierKey]).fileResourceIdentifier }
+    guard let firstID = ids[0], let secondID = ids[1] else { return false }
+    return firstID.isEqual(secondID)
+}
+
 /// Patches the app and returns where it is afterwards, or nil if it was left unpatched.
 nonisolated func patch(appPath: String, plistName: String?, backup: Bool, zwnj: Bool, electron: Bool, logCallback: ((String) -> Void)? = nil) -> URL? {
-    let log = logCallback ?? { _ in }
-    let fileManager = FileManager.default
-    let path = URL(fileURLWithPath: appPath).standardizedFileURL
+    // Track problems as they are logged, so that the summary always matches the log
     var hadErrors = false
+    var hadWarnings = false
+    func log(_ message: String) {
+        hadErrors = hadErrors || message.hasPrefix("[ERROR]")
+        hadWarnings = hadWarnings || message.hasPrefix("[WARN]")
+        logCallback?(message)
+    }
+    
+    let fileManager = FileManager.default
+    let selectedPath = URL(fileURLWithPath: appPath).standardizedFileURL
+    // Work on the real app, otherwise the backup would only be a copy of the link
+    let path = selectedPath.resolvingSymlinksInPath()
+    if (try? fileManager.destinationOfSymbolicLink(atPath: selectedPath.path)) != nil {
+        log("[INFO] This is a link, so the app it points to will be patched: \(path.path)")
+        if zwnj {
+            log("[INFO] The link will stop working if ZWNJ renames the app")
+        }
+    }
     
     // Check everything up front, so that a bad input never leaves a half-patched app
     var isDirectory: ObjCBool = false
@@ -101,6 +122,13 @@ nonisolated func patch(appPath: String, plistName: String?, backup: Bool, zwnj: 
         
         if newAppName == appName {
             log("[INFO] \(appName) is too short for ZWNJ, keeping its file name")
+        }
+        if finalPath.path != path.path && fileManager.fileExists(atPath: finalPath.path) {
+            // Mac OS Extended disks ignore ZWNJs in file names, so there it's the app itself
+            if isSameFile(finalPath, path) {
+                log("[WARN] This disk ignores ZWNJs in file names, keeping the file name")
+                finalPath = path
+            }
         }
         if finalPath.path != path.path && fileManager.fileExists(atPath: finalPath.path) {
             log("[ERROR] A patched copy of \(appName) already exists in this folder (its name contains invisible characters). Move it somewhere else first, and check it for saves before deleting it, since some games store them inside the app")
@@ -161,75 +189,63 @@ nonisolated func patch(appPath: String, plistName: String?, backup: Bool, zwnj: 
     
     if electron {
         let frameworksPath = path.appendingPathComponent("Contents/Frameworks")
-        var helperSuffixes: [String] = []
+        var helpers: [(path: URL, suffix: String)] = []
         
         do {
             let frameworks = try fileManager.contentsOfDirectory(at: frameworksPath, includingPropertiesForKeys: nil)
-            for framework in frameworks {
-                let frameworkName = framework.deletingPathExtension().lastPathComponent
-                if frameworkName.hasPrefix(oldName) {
-                    let suffix = String(frameworkName.dropFirst(oldName.count))
-                    helperSuffixes.append(suffix)
+            for framework in frameworks where framework.pathExtension == "app" {
+                let helperName = framework.deletingPathExtension().lastPathComponent
+                if helperName.hasPrefix(oldName) {
+                    helpers.append((framework, String(helperName.dropFirst(oldName.count))))
+                } else if let range = helperName.range(of: " Helper( \\([^)]*\\))?$", options: .regularExpression) {
+                    // Left over from an earlier patch that didn't rename the helpers
+                    helpers.append((framework, String(helperName[range])))
                 }
             }
         } catch {
             log("[WARN] Could not list frameworks: \(error)")
         }
         
-        for suffix in helperSuffixes {
-            let oldHelperPath = frameworksPath.appendingPathComponent("\(oldName)\(suffix).app")
-            let newHelperPath = frameworksPath.appendingPathComponent("\(newName)\(suffix).app")
+        if helpers.isEmpty {
+            log("[WARN] No Electron helpers found")
+        }
+        
+        for (oldHelperPath, suffix) in helpers {
+            let newHelperName = "\(newName)\(suffix)"
+            let newHelperPath = frameworksPath.appendingPathComponent("\(newHelperName).app")
+            log("[INFO] Processing helper: \(oldHelperPath.lastPathComponent)")
             
-            if fileManager.fileExists(atPath: oldHelperPath.path) {
-                log("[INFO] Processing helper: \(oldHelperPath.lastPathComponent)")
-                
-                if newName != oldName {
-                    do {
-                        try fileManager.moveItem(at: oldHelperPath, to: newHelperPath)
-                    } catch {
-                        log("[ERROR] Failed to rename helper app: \(error)")
-                        hadErrors = true
-                        continue
-                    }
-                }
-                
-                let helperExecPath = newHelperPath.appendingPathComponent("Contents/MacOS/\(oldName)\(suffix)")
-                let newHelperExecPath = newHelperPath.appendingPathComponent("Contents/MacOS/\(newName)\(suffix)")
-                
-                if newName != oldName && fileManager.fileExists(atPath: helperExecPath.path) {
-                    do {
-                        try fileManager.moveItem(at: helperExecPath, to: newHelperExecPath)
-                    } catch {
-                        log("[ERROR] Failed to rename helper executable: \(error)")
-                        hadErrors = true
-                    }
+            do {
+                if oldHelperPath.lastPathComponent != newHelperPath.lastPathComponent {
+                    try fileManager.moveItem(at: oldHelperPath, to: newHelperPath)
                 }
                 
                 let helperPlistPath = newHelperPath.appendingPathComponent("Contents/Info.plist")
-                if fileManager.fileExists(atPath: helperPlistPath.path) {
-                    do {
-                        let helperPlistData = try Data(contentsOf: helperPlistPath)
-                        if var helperPlist = try PropertyListSerialization.propertyList(from: helperPlistData, options: [], format: nil) as? [String: Any] {
-                            
-                            if helperPlist["CFBundleName"] != nil {
-                                helperPlist["CFBundleName"] = "\(newName)\(suffix)"
-                            }
-                            if helperPlist["CFBundleExecutable"] != nil {
-                                helperPlist["CFBundleExecutable"] = "\(newName)\(suffix)"
-                            }
-                            if var bundleId = helperPlist["CFBundleIdentifier"] as? String {
-                                bundleId = bundleId.replacingOccurrences(of: oldIdentifier, with: newIdentifier, options: [.caseInsensitive, .anchored])
-                                helperPlist["CFBundleIdentifier"] = bundleId
-                            }
-                            
-                            let updatedPlistData = try PropertyListSerialization.data(fromPropertyList: helperPlist, format: .binary, options: 0)
-                            try updatedPlistData.write(to: helperPlistPath)
-                        }
-                    } catch {
-                        log("[ERROR] Error updating plist for \(helperPlistPath.path): \(error)")
-                        hadErrors = true
-                    }
+                let helperPlistData = try Data(contentsOf: helperPlistPath)
+                guard var helperPlist = try PropertyListSerialization.propertyList(from: helperPlistData, options: [], format: nil) as? [String: Any],
+                      let oldHelperExec = helperPlist["CFBundleExecutable"] as? String else {
+                    log("[ERROR] No executable in the Info.plist of \(newHelperPath.lastPathComponent)")
+                    continue
                 }
+                
+                // The executable isn't always named after the helper app
+                if oldHelperExec != newHelperName {
+                    let helperMacosPath = newHelperPath.appendingPathComponent("Contents/MacOS")
+                    try fileManager.moveItem(at: helperMacosPath.appendingPathComponent(oldHelperExec), to: helperMacosPath.appendingPathComponent(newHelperName))
+                }
+                
+                helperPlist["CFBundleExecutable"] = newHelperName
+                if helperPlist["CFBundleName"] != nil {
+                    helperPlist["CFBundleName"] = newHelperName
+                }
+                if let bundleId = helperPlist["CFBundleIdentifier"] as? String {
+                    helperPlist["CFBundleIdentifier"] = bundleId.replacingOccurrences(of: oldIdentifier, with: newIdentifier, options: [.caseInsensitive, .anchored])
+                }
+                
+                let updatedPlistData = try PropertyListSerialization.data(fromPropertyList: helperPlist, format: .binary, options: 0)
+                try updatedPlistData.write(to: helperPlistPath)
+            } catch {
+                log("[ERROR] Failed to patch helper \(oldHelperPath.lastPathComponent): \(error)")
             }
         }
     }
@@ -239,7 +255,6 @@ nonisolated func patch(appPath: String, plistName: String?, backup: Bool, zwnj: 
             try fileManager.moveItem(at: path, to: finalPath)
         } catch {
             log("[ERROR] Failed to apply ZWNJ: \(error)")
-            hadErrors = true
             finalPath = path
         }
     }
@@ -258,8 +273,16 @@ nonisolated func patch(appPath: String, plistName: String?, backup: Bool, zwnj: 
     var signResult = runCodesign(["--force", "--deep", "--sign", "-", finalPath.path])
     if !signResult.success {
         logCodesignOutput(signResult.output, log: log)
-        log("[WARN] Failed to sign application, trying again for all architectures...")
+        log("[INFO] Failed to sign application, trying again for all architectures...")
         signResult = runCodesign(["-f", "-s", "-", "--timestamp=none", "--all-architectures", "--deep", finalPath.path])
+    }
+    if !signResult.success {
+        // Some nested bundles can't be signed again, but the app itself still can
+        logCodesignOutput(signResult.output, log: log)
+        signResult = runCodesign(["--force", "--sign", "-", finalPath.path])
+        if signResult.success {
+            log("[WARN] Only the main app could be signed, nested code keeps its old signature")
+        }
     }
     
     if signResult.success {
@@ -276,9 +299,14 @@ nonisolated func patch(appPath: String, plistName: String?, backup: Bool, zwnj: 
             log("[INFO] Apps can't be signed with extra items next to Contents: \(extraItems.sorted().joined(separator: ", ")). These can be saves or mods, so back them up before moving them")
         }
         log("[ERROR] Failed to sign application, so it might not launch")
-        hadErrors = true
     }
     
-    log(hadErrors ? "[ERROR] Patching finished with errors, see above" : "[INFO] Application patched!")
+    if hadErrors {
+        log("[ERROR] Patching finished with errors, see above")
+    } else if hadWarnings {
+        log("[WARN] Application patched with warnings, see above")
+    } else {
+        log("[INFO] Application patched!")
+    }
     return finalPath
 }
