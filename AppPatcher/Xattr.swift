@@ -1,6 +1,6 @@
 import Foundation
 
-func clearXattrs(at url: URL, log: (String) -> Void) {
+nonisolated func clearXattrs(at url: URL, log: (String) -> Void) {
     let fm = FileManager.default
     guard let enumerator = fm.enumerator(at: url, includingPropertiesForKeys: nil) else { return }
     
@@ -22,7 +22,10 @@ func clearXattrs(at url: URL, log: (String) -> Void) {
             while i < size && buf[i] != 0 { i += 1 }
             if i > start {
                 let name = String(cString: Array(buf[start...i]))
-                removexattr(path, name, XATTR_NOFOLLOW)
+                // macOS manages com.apple.provenance and com.apple.macl itself and codesign accepts them
+                if removexattr(path, name, XATTR_NOFOLLOW) != 0 && name != "com.apple.provenance" && name != "com.apple.macl" {
+                    log("[WARN] Could not remove \(name) from \(path): \(String(cString: strerror(errno)))")
+                }
             }
             i += 1
         }

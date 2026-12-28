@@ -6,8 +6,19 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXContainerItemProxy section */
+		081434C62FB67ED40059F6EF /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0814349B2FB67ED10059F6EF /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 081434A22FB67ED10059F6EF;
+			remoteInfo = AppPatcher;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		081434A32FB67ED20059F6EF /* AppPatcher.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AppPatcher.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		081434C02FB67ED40059F6EF /* AppPatcherTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AppPatcherTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -16,10 +27,22 @@
 			path = AppPatcher;
 			sourceTree = "<group>";
 		};
+		081434C12FB67ED40059F6EF /* AppPatcherTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AppPatcherTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		081434A02FB67ED10059F6EF /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		081434C32FB67ED40059F6EF /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -33,6 +56,7 @@
 			isa = PBXGroup;
 			children = (
 				081434A52FB67ED20059F6EF /* AppPatcher */,
+				081434C12FB67ED40059F6EF /* AppPatcherTests */,
 				081434A42FB67ED20059F6EF /* Products */,
 			);
 			sourceTree = "<group>";
@@ -41,6 +65,7 @@
 			isa = PBXGroup;
 			children = (
 				081434A32FB67ED20059F6EF /* AppPatcher.app */,
+				081434C02FB67ED40059F6EF /* AppPatcherTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -70,6 +95,29 @@
 			productReference = 081434A32FB67ED20059F6EF /* AppPatcher.app */;
 			productType = "com.apple.product-type.application";
 		};
+		081434C52FB67ED40059F6EF /* AppPatcherTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 081434CA2FB67ED40059F6EF /* Build configuration list for PBXNativeTarget "AppPatcherTests" */;
+			buildPhases = (
+				081434C22FB67ED40059F6EF /* Sources */,
+				081434C32FB67ED40059F6EF /* Frameworks */,
+				081434C42FB67ED40059F6EF /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				081434C72FB67ED40059F6EF /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				081434C12FB67ED40059F6EF /* AppPatcherTests */,
+			);
+			name = AppPatcherTests;
+			packageProductDependencies = (
+			);
+			productName = AppPatcherTests;
+			productReference = 081434C02FB67ED40059F6EF /* AppPatcherTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -82,6 +130,10 @@
 				TargetAttributes = {
 					081434A22FB67ED10059F6EF = {
 						CreatedOnToolsVersion = 26.2;
+					};
+					081434C52FB67ED40059F6EF = {
+						CreatedOnToolsVersion = 26.2;
+						TestTargetID = 081434A22FB67ED10059F6EF;
 					};
 				};
 			};
@@ -100,12 +152,20 @@
 			projectRoot = "";
 			targets = (
 				081434A22FB67ED10059F6EF /* AppPatcher */,
+				081434C52FB67ED40059F6EF /* AppPatcherTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		081434A12FB67ED10059F6EF /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		081434C42FB67ED40059F6EF /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -122,7 +182,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		081434C22FB67ED40059F6EF /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		081434C72FB67ED40059F6EF /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 081434A22FB67ED10059F6EF /* AppPatcher */;
+			targetProxy = 081434C62FB67ED40059F6EF /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		081434AC2FB67ED30059F6EF /* Debug */ = {
@@ -253,7 +328,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = KZKPH294C6;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -288,7 +363,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = KZKPH294C6;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -315,6 +390,36 @@
 			};
 			name = Release;
 		};
+		081434C82FB67ED40059F6EF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = KZKPH294C6;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.sorkopiko.AppPatcherTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AppPatcher.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/AppPatcher";
+			};
+			name = Debug;
+		};
+		081434C92FB67ED40059F6EF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = KZKPH294C6;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.sorkopiko.AppPatcherTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AppPatcher.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/AppPatcher";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -332,6 +437,15 @@
 			buildConfigurations = (
 				081434AF2FB67ED30059F6EF /* Debug */,
 				081434B02FB67ED30059F6EF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		081434CA2FB67ED40059F6EF /* Build configuration list for PBXNativeTarget "AppPatcherTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				081434C82FB67ED40059F6EF /* Debug */,
+				081434C92FB67ED40059F6EF /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
